@@ -1,5 +1,5 @@
 
-name: Build Inventory Application
+name: Inventory CI Pipeline
 
 on:
   push:
@@ -11,21 +11,33 @@ on:
 
 jobs:
   build:
-    name: Build Docker Images
+    name: Test and Build
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build backend image
-        run: |
-          docker build \
-            -t inventory-backend:latest \
-            ./app/backend
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Build frontend image
+      - name: Install backend dependencies
+        working-directory: app/backend
         run: |
-          docker build \
-            -t inventory-frontend:latest \
-            ./app/frontend
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run backend tests
+        working-directory: app/backend
+        run: |
+          python -m pytest
+
+      - name: Build backend Docker image
+        run: |
+          docker build -t inventory-backend:latest ./app/backend
+
+      - name: Build frontend Docker image
+        run: |
+          docker build -t inventory-frontend:latest ./app/frontend
